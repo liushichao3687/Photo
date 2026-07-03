@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>证件照裁剪与排版</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="header">
+        <div class="header-inner">
+          <h1>证件照裁剪与排版</h1>
+          <p>上传照片 → 裁剪成 1 寸 / 2 寸 → 选择相纸排版 → 下载打印</p>
+        </div>
+      </header>
+
+      <main class="main">
+        <!-- Step 1: Upload & Crop -->
+        <section class="panel" id="step-crop">
+          <div class="panel-header">
+            <span class="step-badge">1</span>
+            <h2>上传并裁剪证件照</h2>
+          </div>
+          <div class="panel-body">
+            <div class="upload-zone" id="upload-zone">
+              <input type="file" id="file-input" accept="image/*" hidden />
+              <div class="upload-placeholder" id="upload-placeholder">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <p>点击或拖拽上传照片</p>
+                <span>支持 JPG、PNG、WebP</span>
+              </div>
+              <div class="crop-container" id="crop-container" hidden>
+                <img id="crop-image" alt="待裁剪照片" />
+                <div class="bg-processing" id="bg-processing">
+                  <div class="bg-processing-inner">
+                    <div class="spinner"></div>
+                    <p id="bg-processing-text">正在处理背景…</p>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-bg">取消</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls" id="crop-controls" hidden>
+              <div class="control-group">
+                <label>证件照规格</label>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-option active" data-size="1inch">1 寸 (25×35mm)</button>
+                  <button type="button" class="btn btn-option" data-size="2inch">2 寸 (35×49mm)</button>
+                </div>
+              </div>
+              <div class="control-group">
+                <label>背景色</label>
+                <div class="color-picker">
+                  <button type="button" class="color-btn active" data-color="#ffffff" style="background:#fff" title="白色"></button>
+                  <button type="button" class="color-btn" data-color="#438edb" style="background:#438edb" title="蓝色"></button>
+                  <button type="button" class="color-btn" data-color="#ff0000" style="background:#ff0000" title="红色"></button>
+                  <input type="color" id="custom-bg-color" value="#ffffff" title="自定义颜色" />
+                </div>
+                <p class="color-hint">点击颜色替换背景（首次需下载模型，约 10–30 秒；失败时自动使用简易模式）</p>
+              </div>
+              <div class="action-row">
+                <button type="button" class="btn btn-secondary" id="btn-reupload">重新上传</button>
+                <button type="button" class="btn btn-primary" id="btn-confirm-crop">确认裁剪</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 2: Layout -->
+        <section class="panel" id="step-layout">
+          <div class="panel-header">
+            <span class="step-badge">2</span>
+            <h2>相纸排版</h2>
+          </div>
+          <div class="panel-body layout-body" id="layout-body">
+            <div class="layout-empty" id="layout-empty">
+              <p>请先完成第一步裁剪证件照</p>
+            </div>
+            <div class="layout-workspace" id="layout-workspace" hidden>
+              <div class="layout-sidebar">
+                <div class="control-group">
+                  <label>相纸型号</label>
+                  <select id="paper-size" class="select"></select>
+                </div>
+                <div class="control-group">
+                  <label>排版方向</label>
+                  <div class="btn-group">
+                    <button type="button" class="btn btn-option active" data-orient="portrait">竖版</button>
+                    <button type="button" class="btn btn-option" data-orient="landscape">横版</button>
+                  </div>
+                </div>
+                <div class="control-group">
+                  <label>照片间距 (mm)</label>
+                  <input type="range" id="spacing" min="0" max="10" value="2" step="0.5" />
+                  <span class="range-value" id="spacing-value">2 mm</span>
+                </div>
+                <div class="control-group">
+                  <label>边距 (mm)</label>
+                  <input type="range" id="margin" min="0" max="15" value="3" step="0.5" />
+                  <span class="range-value" id="margin-value">3 mm</span>
+                </div>
+                <div class="layout-info" id="layout-info"></div>
+                <div class="action-row action-row-stack">
+                  <button type="button" class="btn btn-secondary" id="btn-download-single">下载单张证件照</button>
+                  <button type="button" class="btn btn-primary" id="btn-download">下载排版图片</button>
+                  <button type="button" class="btn btn-secondary" id="btn-back-crop">返回裁剪</button>
+                </div>
+                <details class="print-tips">
+                  <summary>打印说明（避免尺寸偏小）</summary>
+                  <ul>
+                    <li><strong>缩放设为 100%</strong>，选择「实际大小」，不要选「适应页面」或「缩小以适应」</li>
+                    <li>纸张尺寸与所选相纸一致（如 6 寸就选 102×152mm / 4×6 英寸）</li>
+                    <li>边距选「无边距」或「最小边距」（若打印机支持）</li>
+                    <li>下载的 PNG 已嵌入 <strong>300 DPI</strong> 信息，多数软件会按正确物理尺寸打印</li>
+                    <li>打印后可用尺子核对：2 寸宽 <strong>3.5 cm</strong>，1 寸宽 <strong>2.5 cm</strong></li>
+                    <li>界面中的「边距」只影响照片在相纸上的位置，<strong>不会缩小单张照片</strong></li>
+                  </ul>
+                </details>
+              </div>
+              <div class="layout-preview-wrap">
+                <canvas id="layout-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>输出分辨率 300 DPI，PNG 已写入 DPI 元数据，适合直接打印</p>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
